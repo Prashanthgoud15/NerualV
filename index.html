@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Vision - AI Brain Visualizer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            pointer-events: all;
+        }
+
+        .header {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            animation: fadeInDown 1s ease;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -30px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -2px;
+        }
+
+        .tagline {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 300;
+        }
+
+        .mode-indicator {
+            position: absolute;
+            top: 40px;
+            right: 40px;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .mode-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 10px var(--success); }
+            50% { box-shadow: 0 0 20px var(--success); }
+        }
+
+        .stats-panel {
+            position: absolute;
+            left: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            animation: fadeInLeft 1s ease 1s both;
+        }
+
+        @keyframes fadeInLeft {
+            from {
+                opacity: 0;
+                transform: translate(-30px, -50%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(0, -50%);
+            }
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-width: 180px;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(5px);
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+        }
+
+        .controls-panel {
+            position: absolute;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            animation: fadeInRight 1s ease 1s both;
+        }
+
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translate(30px, -50%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(0, -50%);
+            }
+        }
+
+        .control-item {
+            margin-bottom: 30px;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.6);
+            text-transform: uppercase;
+        }
+
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(102, 126, 234, 0.6);
+            transform: scale(1.1);
+        }
+
+        .control-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .input-panel {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 700px;
+            animation: fadeInUp 1s ease 0.5s both;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translate(-50%, 30px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .main-input {
+            width: 100%;
+            padding: 25px 140px 25px 30px;
+            font-size: 18px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            color: #fff;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .main-input:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(102, 126, 234, 0.6);
+            box-shadow: 0 0 40px rgba(102, 126, 234, 0.3);
+        }
+
+        .main-input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .generate-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            padding: 15px 35px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 14px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 6px 30px rgba(102, 126, 234, 0.6);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .suggestion-chip {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .suggestion-chip:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(102, 126, 234, 0.6);
+            transform: translateY(-2px);
+            color: #fff;
+        }
+
+        .ai-thinking {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 10;
+        }
+
+        .ai-thinking.active {
+            opacity: 1;
+        }
+
+        .thinking-text {
+            font-size: 24px;
+            font-weight: 600;
+            margin-top: 20px;
+            color: #fff;
+        }
+
+        .thinking-dots {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .dot {
+            width: 15px;
+            height: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .result-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 10;
+        }
+
+        .result-panel.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .result-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .result-content {
+            font-size: 16px;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 20px;
+        }
+
+        .emotion-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .close-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .notification {
+            position: fixed;
+            top: 120px;
+            right: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 16px 24px;
+            z-index: 100;
+            opacity: 0;
+            transform: translateX(400px);
+            transition: all 0.3s;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        @media (max-width: 768px) {
+            .stats-panel,
+            .controls-panel {
+                display: none;
+            }
+
+            .header {
+                top: 20px;
+            }
+
+            .logo {
+                font-size: 32px;
+            }
+
+            .input-panel {
+                bottom: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="overlay">
+        <div class="header">
+            <div class="logo">🧠 NEURAL VISION</div>
+            <div class="tagline">Transform Your Thoughts Into Visual Art</div>
+        </div>
+
+        <div class="mode-indicator">
+            <span class="mode-dot"></span>
+            <span id="currentMode">Particles Mode</span>
+        </div>
+
+        <div class="stats-panel">
+            <div class="stat-card">
+                <div class="stat-value" id="particleCount">5000</div>
+                <div class="stat-label">Particles</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="thoughtsProcessed">0</div>
+                <div class="stat-label">Visualizations</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="moodScore">50</div>
+                <div class="stat-label">Mood Score</div>
+            </div>
+        </div>
+
+        <div class="controls-panel glass-panel">
+            <div class="control-item">
+                <div class="control-label">Visual Mode</div>
+                <div class="control-btn active" onclick="setMode('particles')" data-mode="particles" title="Particles">✨</div>
+                <div class="control-btn" onclick="setMode('waves')" data-mode="waves" title="Waves">🌊</div>
+                <div class="control-btn" onclick="setMode('explosion')" data-mode="explosion" title="Explosion">💥</div>
+            </div>
+            <div class="control-item">
+                <div class="control-label">Actions</div>
+                <div class="control-btn" onclick="toggleAutoRotate()" id="rotateBtn" title="Auto Rotate">🔄</div>
+                <div class="control-btn" onclick="randomize()" title="Randomize">🎲</div>
+                <div class="control-btn" onclick="captureScreen()" title="Screenshot">📸</div>
+            </div>
+        </div>
+
+        <div class="input-panel glass-panel">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    class="main-input" 
+                    id="thoughtInput"
+                    placeholder="Type your thoughts, emotions, or dreams..."
+                    maxlength="100"
+                >
+                <button class="generate-btn" onclick="generateVisualization()" id="generateBtn">
+                    <span id="btnText">Visualize</span>
+                </button>
+            </div>
+            
+            <div class="suggestions">
+                <div class="suggestion-chip" onclick="useSuggestion('happiness and joy')">😊 Happiness</div>
+                <div class="suggestion-chip" onclick="useSuggestion('peaceful meditation')">🧘 Peace</div>
+                <div class="suggestion-chip" onclick="useSuggestion('creative energy')">⚡ Energy</div>
+                <div class="suggestion-chip" onclick="useSuggestion('dreaming stars')">🌟 Dreams</div>
+                <div class="suggestion-chip" onclick="useSuggestion('love and warmth')">❤️ Love</div>
+            </div>
+        </div>
+
+        <div class="ai-thinking" id="aiThinking">
+            <div style="font-size: 64px;">🤖</div>
+            <div class="thinking-text">Analyzing Your Thoughts...</div>
+            <div class="thinking-dots">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+        </div>
+
+        <div class="result-panel" id="resultPanel">
+            <div class="result-title">✨ Analysis Complete</div>
+            <div class="result-content" id="resultContent"></div>
+            <button class="close-btn" onclick="closeResults()">Close</button>
+        </div>
+
+        <div class="notification" id="notification"></div>
+    </div>
+
+    <script>
+        // Three.js Setup
+        let scene, camera, renderer, particles;
+        let mouseX = 0, mouseY = 0;
+        let autoRotate = false;
+        let currentMode = 'particles';
+        let thoughtsCount = 0;
+        let animationSpeed = 1;
+        let originalPositions = [];
+
+        // Initialize
+        function init() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.0008);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 50;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            createParticles();
+            addLights();
+            animate();
+            setupEvents();
+        }
+
+        // Create Particles
+        function createParticles() {
+            const geometry = new THREE.BufferGeometry();
+            const count = 5000;
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+
+            for (let i = 0; i < count * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 100;
+                positions[i + 1] = (Math.random() - 0.5) * 100;
+                positions[i + 2] = (Math.random() - 0.5) * 100;
+
+                const color = new THREE.Color();
+                color.setHSL(0.6, 0.8, 0.6);
+                colors[i] = color.r;
+                colors[i + 1] = color.g;
+                colors[i + 2] = color.b;
+            }
+
+            originalPositions = positions.slice();
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 2,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+        }
+
+        // Add Lights
+        function addLights() {
+            const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambient);
+
+            const light1 = new THREE.PointLight(0x667eea, 2, 100);
+            light1.position.set(50, 50, 50);
+            scene.add(light1);
+
+            const light2 = new THREE.PointLight(0xf093fb, 2, 100);
+            light2.position.set(-50, -50, -50);
+            scene.add(light2);
+        }
+
+        // Animation Loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (particles) {
+                particles.rotation.y += 0.001 * animationSpeed;
+                particles.rotation.x += 0.0005 * animationSpeed;
+
+                if (autoRotate) {
+                    particles.rotation.y += 0.005;
+                }
+
+                particles.rotation.y += (mouseX * 0.00005);
+                particles.rotation.x += (mouseY * 0.00005);
+
+                const positions = particles.geometry.attributes.position.array;
+                const time = Date.now() * 0.001;
+
+                if (currentMode === 'waves') {
+                    for (let i = 0; i < positions.length; i += 3) {
+                        const x = positions[i];
+                        const z = positions[i + 2];
+                        positions[i + 1] = Math.sin(time + x * 0.1) * Math.cos(time + z * 0.1) * 5;
+                    }
+                } else if (currentMode === 'explosion') {
+                    for (let i = 0; i < positions.length; i += 3) {
+                        const distance = Math.sqrt(
+                            positions[i] * positions[i] +
+                            positions[i + 1] * positions[i + 1] +
+                            positions[i + 2] * positions[i + 2]
+                        );
+                        const pulse = Math.sin(time * 2 - distance * 0.05) * 2;
+                        const factor = (distance + pulse) / distance;
+                        positions[i] = originalPositions[i] * factor;
+                        positions[i + 1] = originalPositions[i + 1] * factor;
+                        positions[i + 2] = originalPositions[i + 2] * factor;
+                    }
+                }
+
+                particles.geometry.attributes.position.needsUpdate = true;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Generate Visualization
+        async function generateVisualization() {
+            const input = document.getElementById('thoughtInput').value.trim();
+            
+            if (!input) {
+                showNotification('❌ Please enter your thoughts first!');
+                return;
+            }
+
+            // Show thinking
+            document.getElementById('aiThinking').classList.add('active');
+            document.getElementById('generateBtn').disabled = true;
+            document.getElementById('btnText').textContent = 'Analyzing...';
+
+            // Analyze sentiment
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            const analysis = analyzeSentiment(input);
+
+            // Apply visualization
+            applyVisualization(analysis);
+
+            // Update stats
+            thoughtsCount++;
+            document.getElementById('thoughtsProcessed').textContent = thoughtsCount;
+            document.getElementById('moodScore').textContent = analysis.score;
+
+            // Show results
+            showResults(analysis);
+
+            // Hide thinking
+            document.getElementById('aiThinking').classList.remove('active');
+            document.getElementById('generateBtn').disabled = false;
+            document.getElementById('btnText').textContent = 'Visualize';
+        }
+
+        // Advanced AI Sentiment Analyzer
+        function analyzeSentiment(text) {
+            // Enhanced emotion dictionaries with weights
+            const emotionData = {
+                joy: {
+                    words: ['happy', 'joy', 'joyful', 'delighted', 'cheerful', 'ecstatic', 'thrilled', 'elated', 'jubilant', 'blessed', 'blissful', 'content', 'pleased', 'satisfied', 'glad'],
+                    weight: 10,
+                    color: '#10b981',
+                    emoji: '😊'
+                },
+                love: {
+                    words: ['love', 'adore', 'cherish', 'treasure', 'affection', 'devotion', 'passion', 'romance', 'warmth', 'caring', 'compassion', 'kindness', 'heart'],
+                    weight: 12,
+                    color: '#ec4899',
+                    emoji: '❤️'
+                },
+                excitement: {
+                    words: ['excited', 'amazing', 'awesome', 'fantastic', 'wonderful', 'incredible', 'brilliant', 'spectacular', 'magnificent', 'outstanding', 'excellent', 'great', 'perfect', 'fabulous'],
+                    weight: 9,
+                    color: '#f59e0b',
+                    emoji: '🤩'
+                },
+                peace: {
+                    words: ['peace', 'peaceful', 'calm', 'serene', 'tranquil', 'quiet', 'relaxed', 'meditation', 'zen', 'harmony', 'balance', 'gentle', 'soft', 'soothing'],
+                    weight: 8,
+                    color: '#3b82f6',
+                    emoji: '🧘'
+                },
+                energy: {
+                    words: ['energy', 'energetic', 'powerful', 'strong', 'intense', 'explosive', 'dynamic', 'vibrant', 'electric', 'force', 'vigor', 'vitality'],
+                    weight: 11,
+                    color: '#8b5cf6',
+                    emoji: '⚡'
+                },
+                hope: {
+                    words: ['hope', 'hopeful', 'optimistic', 'positive', 'confident', 'faith', 'believe', 'trust', 'dream', 'aspire', 'inspire', 'motivated'],
+                    weight: 9,
+                    color: '#06b6d4',
+                    emoji: '🌟'
+                },
+                sadness: {
+                    words: ['sad', 'sadness', 'unhappy', 'sorrow', 'grief', 'depressed', 'melancholy', 'blue', 'down', 'gloomy', 'miserable', 'heartbroken', 'disappointed'],
+                    weight: -10,
+                    color: '#6366f1',
+                    emoji: '😢'
+                },
+                anger: {
+                    words: ['angry', 'anger', 'mad', 'furious', 'rage', 'irritated', 'annoyed', 'frustrated', 'upset', 'outraged', 'hostile', 'bitter'],
+                    weight: -11,
+                    color: '#ef4444',
+                    emoji: '😠'
+                },
+                fear: {
+                    words: ['fear', 'afraid', 'scared', 'terrified', 'anxious', 'worried', 'nervous', 'panic', 'dread', 'frightened', 'alarmed', 'stress'],
+                    weight: -9,
+                    color: '#f97316',
+                    emoji: '😰'
+                },
+                pain: {
+                    words: ['pain', 'hurt', 'suffering', 'agony', 'ache', 'torture', 'distress', 'anguish', 'misery', 'trauma'],
+                    weight: -12,
+                    color: '#dc2626',
+                    emoji: '😣'
+                },
+                loneliness: {
+                    words: ['lonely', 'alone', 'isolated', 'abandoned', 'solitary', 'empty', 'disconnected', 'rejected'],
+                    weight: -8,
+                    color: '#64748b',
+                    emoji: '😔'
+                },
+                disgust: {
+                    words: ['hate', 'disgusting', 'awful', 'terrible', 'horrible', 'nasty', 'gross', 'revolting', 'repulsive'],
+                    weight: -10,
+                    color: '#991b1b',
+                    emoji: '🤢'
+                }
+            };
+
+            const lowerText = text.toLowerCase();
+            const words = lowerText.split(/\s+/);
+            
+            let baseScore = 50;
+            let emotionScores = {};
+            let dominantEmotion = 'Neutral';
+            let detectedEmotions = [];
+            let intensity = 50;
+
+            // Analyze each emotion
+            Object.keys(emotionData).forEach(emotion => {
+                const data = emotionData[emotion];
+                let emotionScore = 0;
+                let matches = 0;
+
+                data.words.forEach(word => {
+                    if (lowerText.includes(word)) {
+                        emotionScore += data.weight;
+                        matches++;
+                    }
+                });
+
+                if (matches > 0) {
+                    emotionScores[emotion] = emotionScore;
+                    detectedEmotions.push({
+                        name: emotion,
+                        score: emotionScore,
+                        matches: matches,
+                        color: data.color,
+                        emoji: data.emoji
+                    });
+                    baseScore += emotionScore;
+                }
+            });
+
+            // Advanced modifiers
+            const modifiers = {
+                intensifiers: ['very', 'extremely', 'incredibly', 'absolutely', 'totally', 'completely', 'utterly'],
+                diminishers: ['slightly', 'somewhat', 'barely', 'hardly', 'little', 'bit'],
+                negations: ['not', 'never', 'no', 'none', 'nobody', 'nothing', "don't", "won't", "can't"]
+            };
+
+            // Apply modifiers
+            words.forEach((word, index) => {
+                if (modifiers.intensifiers.includes(word)) {
+                    intensity += 15;
+                    baseScore += 5;
+                }
+                if (modifiers.diminishers.includes(word)) {
+                    intensity -= 10;
+                    baseScore -= 3;
+                }
+                if (modifiers.negations.includes(word) && index < words.length - 1) {
+                    baseScore = 100 - baseScore; // Invert sentiment
+                }
+            });
+
+            // Punctuation analysis
+            const exclamations = (text.match(/!/g) || []).length;
+            const questions = (text.match(/\?/g) || []).length;
+            intensity += exclamations * 5;
+            
+            // Word length and complexity (longer thoughts = more intensity)
+            intensity += Math.min(words.length * 2, 30);
+
+            // Normalize scores
+            baseScore = Math.max(0, Math.min(100, baseScore));
+            intensity = Math.max(20, Math.min(100, intensity));
+
+            // Determine dominant emotion
+            let maxScore = 0;
+            let selectedEmotion = null;
+
+            detectedEmotions.sort((a, b) => Math.abs(b.score) - Math.abs(a.score));
+            
+            if (detectedEmotions.length > 0) {
+                selectedEmotion = detectedEmotions[0];
+                dominantEmotion = selectedEmotion.name.charAt(0).toUpperCase() + selectedEmotion.name.slice(1);
+            }
+
+            // Determine overall sentiment category
+            let sentimentCategory, categoryEmoji, finalColor;
+            
+            if (baseScore >= 80) {
+                sentimentCategory = 'Extremely Positive';
+                categoryEmoji = '🌟';
+                finalColor = selectedEmotion ? selectedEmotion.color : '#10b981';
+            } else if (baseScore >= 65) {
+                sentimentCategory = 'Very Positive';
+                categoryEmoji = '😊';
+                finalColor = selectedEmotion ? selectedEmotion.color : '#3b82f6';
+            } else if (baseScore >= 55) {
+                sentimentCategory = 'Positive';
+                categoryEmoji = '🙂';
+                finalColor = selectedEmotion ? selectedEmotion.color : '#06b6d4';
+            } else if (baseScore >= 45) {
+                sentimentCategory = 'Neutral';
+                categoryEmoji = '😐';
+                finalColor = '#8b5cf6';
+            } else if (baseScore >= 35) {
+                sentimentCategory = 'Negative';
+                categoryEmoji = '😕';
+                finalColor = selectedEmotion ? selectedEmotion.color : '#f59e0b';
+            } else if (baseScore >= 20) {
+                sentimentCategory = 'Very Negative';
+                categoryEmoji = '😢';
+                finalColor = selectedEmotion ? selectedEmotion.color : '#ef4444';
+            } else {
+                sentimentCategory = 'Extremely Negative';
+                categoryEmoji = '😰';
+                finalColor = selectedEmotion ? selectedEmotion.color : '#dc2626';
+            }
+
+            // Generate AI insights
+            const insights = generateInsights(baseScore, intensity, dominantEmotion, detectedEmotions);
+
+            return {
+                text,
+                score: Math.round(baseScore),
+                emotion: dominantEmotion,
+                sentiment: sentimentCategory,
+                emoji: categoryEmoji,
+                intensity: Math.round(intensity),
+                color: finalColor,
+                detectedEmotions: detectedEmotions.slice(0, 3),
+                insights: insights,
+                wordCount: words.length,
+                timestamp: new Date().toLocaleTimeString()
+            };
+        }
+
+        // Generate AI Insights
+        function generateInsights(score, intensity, emotion, emotions) {
+            const insights = [];
+
+            // Score-based insights
+            if (score > 75) {
+                insights.push("Your thoughts radiate positivity and optimism!");
+                insights.push("This emotional state is associated with increased creativity and productivity.");
+            } else if (score < 30) {
+                insights.push("Your thoughts show signs of emotional distress.");
+                insights.push("Consider reaching out to someone you trust or practicing self-care.");
+            } else {
+                insights.push("Your emotional state appears balanced and neutral.");
+            }
+
+            // Intensity insights
+            if (intensity > 80) {
+                insights.push("High emotional intensity detected - your feelings are very strong right now.");
+            } else if (intensity < 40) {
+                insights.push("Your emotional state appears calm and stable.");
+            }
+
+            // Multiple emotions
+            if (emotions.length > 2) {
+                insights.push(`Complex emotional blend detected: You're experiencing ${emotions.length} different emotions simultaneously.`);
+            }
+
+            // Dominant emotion insights
+            const emotionAdvice = {
+                'joy': 'Savor this moment of happiness! Consider journaling about what brought you joy.',
+                'love': 'Love is a powerful force. Express it to those who matter.',
+                'excitement': 'Channel this excitement into creative projects or meaningful actions.',
+                'peace': 'This peaceful state is perfect for reflection and mindfulness.',
+                'energy': 'Your high energy levels can fuel great accomplishments today.',
+                'hope': 'Hope is the foundation of positive change. Keep nurturing it.',
+                'sadness': 'Allow yourself to feel this emotion. It\'s okay to not be okay sometimes.',
+                'anger': 'Acknowledge your anger, but try to express it constructively.',
+                'fear': 'Fear often points to what matters most. Face it with courage.',
+                'loneliness': 'Connection is healing. Reach out to loved ones or join communities.',
+            };
+
+            if (emotionAdvice[emotion.toLowerCase()]) {
+                insights.push(emotionAdvice[emotion.toLowerCase()]);
+            }
+
+            return insights;
+        }
+
+        // Apply Visualization
+        function applyVisualization(analysis) {
+            if (!particles) return;
+
+            const positions = particles.geometry.attributes.position.array;
+            const colors = particles.geometry.attributes.color.array;
+            const targetColor = new THREE.Color(analysis.color);
+
+            // Update speed based on intensity
+            animationSpeed = analysis.intensity / 50;
+
+            // Update colors
+            for (let i = 0; i < colors.length; i += 3) {
+                colors[i] = targetColor.r;
+                colors[i + 1] = targetColor.g;
+                colors[i + 2] = targetColor.b;
+            }
+
+            // Create effect based on emotion
+            if (analysis.score > 70) {
+                // Positive - expand outward
+                for (let i = 0; i < positions.length; i += 3) {
+                    const factor = 1.2;
+                    positions[i] = originalPositions[i] * factor;
+                    positions[i + 1] = originalPositions[i + 1] * factor;
+                    positions[i + 2] = originalPositions[i + 2] * factor;
+                }
+            } else if (analysis.score < 40) {
+                // Negative - contract inward
+                for (let i = 0; i < positions.length; i += 3) {
+                    const factor = 0.7;
+                    positions[i] = originalPositions[i] * factor;
+                    positions[i + 1] = originalPositions[i + 1] * factor;
+                    positions[i + 2] = originalPositions[i + 2] * factor;
+                }
+            }
+
+            particles.geometry.attributes.position.needsUpdate = true;
+            particles.geometry.attributes.color.needsUpdate = true;
+
+            showNotification(`✨ Visualization created! Mood: ${analysis.emotion}`);
+        }
+
+        // Show Results
+        function showResults(analysis) {
+            const resultContent = document.getElementById('resultContent');
+            
+            // Build emotions badges HTML
+            let emotionBadgesHTML = '';
+            if (analysis.detectedEmotions && analysis.detectedEmotions.length > 0) {
+                emotionBadgesHTML = analysis.detectedEmotions.map(em => 
+                    `<span class="emotion-badge" style="background: ${em.color}20; color: ${em.color}; border: 1px solid ${em.color}40;">
+                        ${em.emoji} ${em.name.toUpperCase()}
+                    </span>`
+                ).join('');
+            }
+
+            // Build insights HTML
+            let insightsHTML = '';
+            if (analysis.insights && analysis.insights.length > 0) {
+                insightsHTML = analysis.insights.map(insight => 
+                    `<div style="padding: 12px; background: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 8px; border-left: 3px solid ${analysis.color};">
+                        💡 ${insight}
+                    </div>`
+                ).join('');
+            }
+
+            resultContent.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <div style="font-size: 64px; margin-bottom: 10px;">${analysis.emoji}</div>
+                    <div style="font-size: 24px; font-weight: 700; margin-bottom: 8px; color: ${analysis.color};">
+                        ${analysis.sentiment}
+                    </div>
+                    <div style="font-size: 16px; color: rgba(255,255,255,0.7);">
+                        Primary Emotion: ${analysis.emotion}
+                    </div>
+                </div>
+
+                ${emotionBadgesHTML ? `
+                    <div style="margin-bottom: 20px; text-align: center;">
+                        ${emotionBadgesHTML}
+                    </div>
+                ` : ''}
+
+                <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; margin-bottom: 15px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                        <div style="text-align: center; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px;">
+                            <div style="font-size: 32px; font-weight: 700; color: ${analysis.color};">
+                                ${analysis.score}
+                            </div>
+                            <div style="font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 5px;">
+                                MOOD SCORE
+                            </div>
+                        </div>
+                        <div style="text-align: center; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px;">
+                            <div style="font-size: 32px; font-weight: 700; color: ${analysis.color};">
+                                ${analysis.intensity}%
+                            </div>
+                            <div style="font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 5px;">
+                                INTENSITY
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="background: rgba(0,0,0,0.2); height: 8px; border-radius: 10px; overflow: hidden;">
+                        <div style="height: 100%; background: linear-gradient(90deg, ${analysis.color}, ${analysis.color}aa); width: ${analysis.score}%; transition: width 1s ease;"></div>
+                    </div>
+                </div>
+
+                ${insightsHTML ? `
+                    <div style="margin-bottom: 15px;">
+                        <div style="font-weight: 700; margin-bottom: 12px; font-size: 16px;">
+                            🤖 AI Insights
+                        </div>
+                        ${insightsHTML}
+                    </div>
+                ` : ''}
+
+                <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
+                    <div style="font-weight: 600; margin-bottom: 8px; color: rgba(255,255,255,0.8);">
+                        📝 Your Thought
+                    </div>
+                    <div style="color: rgba(255,255,255,0.9); font-style: italic; line-height: 1.6;">
+                        "${analysis.text}"
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: rgba(255,255,255,0.5);">
+                        <span>${analysis.wordCount} words</span>
+                        <span>${analysis.timestamp}</span>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('resultPanel').classList.add('active');
+        }
+
+        // Close Results
+        function closeResults() {
+            document.getElementById('resultPanel').classList.remove('active');
+        }
+
+        // Set Mode
+        function setMode(mode) {
+            currentMode = mode;
+            
+            // Update active button
+            document.querySelectorAll('[data-mode]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+
+            // Update mode indicator
+            const modeNames = {
+                'particles': 'Particles Mode',
+                'waves': 'Waves Mode',
+                'explosion': 'Explosion Mode'
+            };
+            document.getElementById('currentMode').textContent = modeNames[mode];
+
+            // Reset positions if needed
+            if (mode === 'particles') {
+                const positions = particles.geometry.attributes.position.array;
+                for (let i = 0; i < positions.length; i++) {
+                    positions[i] = originalPositions[i];
+                }
+                particles.geometry.attributes.position.needsUpdate = true;
+            }
+
+            showNotification(`🎨 Switched to ${modeNames[mode]}`);
+        }
+
+        // Toggle Auto Rotate
+        function toggleAutoRotate() {
+            autoRotate = !autoRotate;
+            document.getElementById('rotateBtn').classList.toggle('active');
+            showNotification(autoRotate ? '🔄 Auto-rotate ON' : '⏸️ Auto-rotate OFF');
+        }
+
+        // Randomize
+        function randomize() {
+            if (!particles) return;
+
+            const colors = particles.geometry.attributes.color.array;
+            
+            for (let i = 0; i < colors.length; i += 3) {
+                const color = new THREE.Color();
+                color.setHSL(Math.random(), 0.8, 0.6);
+                colors[i] = color.r;
+                colors[i + 1] = color.g;
+                colors[i + 2] = color.b;
+            }
+
+            particles.geometry.attributes.color.needsUpdate = true;
+            animationSpeed = Math.random() * 2 + 0.5;
+            showNotification('🎲 Randomized colors and speed!');
+        }
+
+        // Capture Screen
+        function captureScreen() {
+            try {
+                renderer.render(scene, camera);
+                const dataURL = renderer.domElement.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.download = 'neural-vision-' + Date.now() + '.png';
+                link.href = dataURL;
+                link.click();
+                showNotification('📸 Screenshot saved!');
+            } catch (error) {
+                showNotification('❌ Screenshot failed. Try again!');
+            }
+        }
+
+        // Use Suggestion
+        function useSuggestion(text) {
+            document.getElementById('thoughtInput').value = text;
+            generateVisualization();
+        }
+
+        // Show Notification
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Setup Events
+        function setupEvents() {
+            // Mouse movement
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX - window.innerWidth / 2;
+                mouseY = e.clientY - window.innerHeight / 2;
+            });
+
+            // Window resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // Enter key
+            document.getElementById('thoughtInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    generateVisualization();
+                }
+            });
+
+            // Click outside result panel to close
+            document.getElementById('resultPanel').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('resultPanel')) {
+                    closeResults();
+                }
+            });
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            init();
+            showNotification('🧠 Neural Vision is ready! Type your thoughts...');
+        });
+    </script>
+</body>
+</html>
